@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Control de Alarma</title>
+<title>Control de Alarmas</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
@@ -22,20 +22,9 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 30px;
+    margin-bottom: 24px;
   }
   h1 { font-size: 1.4rem; font-weight: 600; }
-  .settings-btn {
-    background: rgba(255,255,255,0.08);
-    border: none;
-    width: 44px; height: 44px;
-    border-radius: 12px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .settings-btn svg { width: 22px; height: 22px; fill: #e2e8f0; }
 
   .main {
     width: 100%;
@@ -44,59 +33,100 @@
     flex-direction: column;
     gap: 20px;
   }
-  .status {
-    background: rgba(255,255,255,0.05);
-    border-radius: 16px;
-    padding: 20px;
-    text-align: center;
+
+  /* Tarjeta de cada alarma */
+  .alarm-card {
+    background: rgba(255,255,255,0.04);
     border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 18px;
+    position: relative;
   }
-  .status .label { font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; }
-  .status .number { font-size: 1.1rem; font-weight: 500; word-break: break-all; }
+  .alarm-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .alarm-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+  .alarm-badge {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .badge-1 { background: #3b82f6; box-shadow: 0 0 10px rgba(59,130,246,0.6); }
+  .badge-2 { background: #a855f7; box-shadow: 0 0 10px rgba(168,85,247,0.6); }
+
+  .settings-btn {
+    background: rgba(255,255,255,0.08);
+    border: none;
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .settings-btn svg { width: 20px; height: 20px; fill: #e2e8f0; }
+
+  .status {
+    background: rgba(0,0,0,0.2);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .status .label { font-size: 0.75rem; color: #94a3b8; margin-bottom: 4px; }
+  .status .number { font-size: 0.95rem; font-weight: 500; word-break: break-all; }
+  .status .number.empty { color: #64748b; font-style: italic; font-weight: 400; }
 
   .actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    gap: 12px;
   }
-  /* Los botones son <a> reales para que iOS los trate como enlaces nativos */
   .action-btn {
-    padding: 30px 20px;
-    border-radius: 18px;
-    font-size: 1rem;
+    padding: 22px 14px;
+    border-radius: 14px;
+    font-size: 0.95rem;
     font-weight: 600;
     text-decoration: none;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     color: white;
     text-align: center;
     transition: transform 0.1s;
   }
   .action-btn:active { transform: scale(0.97); }
-  .action-btn svg { width: 40px; height: 40px; }
+  .action-btn svg { width: 32px; height: 32px; }
 
   .btn-activate {
     background: linear-gradient(135deg, #10b981, #059669);
-    box-shadow: 0 8px 20px rgba(16,185,129,0.3);
+    box-shadow: 0 6px 16px rgba(16,185,129,0.25);
   }
   .btn-deactivate {
     background: linear-gradient(135deg, #ef4444, #dc2626);
-    box-shadow: 0 8px 20px rgba(239,68,68,0.3);
+    box-shadow: 0 6px 16px rgba(239,68,68,0.25);
   }
   .action-btn.disabled {
     background: #334155 !important;
     box-shadow: none !important;
     pointer-events: none;
-    opacity: 0.6;
+    opacity: 0.5;
   }
 
   .info {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     color: #94a3b8;
     text-align: center;
-    padding: 10px;
+    padding: 6px 10px;
     line-height: 1.5;
   }
 
@@ -121,6 +151,8 @@
     width: 100%;
     max-width: 450px;
     border: 1px solid rgba(255,255,255,0.1);
+    max-height: 90vh;
+    overflow-y: auto;
   }
   .modal h2 { margin-bottom: 20px; font-size: 1.2rem; }
   .field { margin-bottom: 16px; }
@@ -189,39 +221,78 @@
 <body>
 
 <header>
-  <h1>🔔 Control de Alarma</h1>
-  <button class="settings-btn" id="openSettings" title="Ajustes">
-    <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-  </button>
+  <h1>🔔 Control de Alarmas</h1>
 </header>
 
 <div class="main">
-  <div class="status">
-    <div class="label">Número configurado</div>
-    <div class="number" id="displayNumber">No configurado</div>
+
+  <!-- ALARMA 1 -->
+  <div class="alarm-card">
+    <div class="alarm-header">
+      <div class="alarm-title">
+        <span class="alarm-badge badge-1"></span>
+        <span id="title1">Alarma 1</span>
+      </div>
+      <button class="settings-btn" data-alarm="1" title="Ajustes">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </button>
+    </div>
+    <div class="status">
+      <div class="label">Número</div>
+      <div class="number" id="displayNumber1">No configurado</div>
+    </div>
+    <div class="actions">
+      <a href="#" id="btnActivate1" class="action-btn btn-activate disabled">
+        <svg viewBox="0 0 24 24" fill="white"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>
+        ACTIVAR
+      </a>
+      <a href="#" id="btnDeactivate1" class="action-btn btn-deactivate disabled">
+        <svg viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>
+        DESACTIVAR
+      </a>
+    </div>
   </div>
 
-  <div class="actions">
-    <!-- Los botones son <a> reales con href sms: -> iOS los abre nativamente -->
-    <a href="#" id="btnActivate" class="action-btn btn-activate disabled">
-      <svg viewBox="0 0 24 24" fill="white"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>
-      ACTIVAR
-    </a>
-    <a href="#" id="btnDeactivate" class="action-btn btn-deactivate disabled">
-      <svg viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>
-      DESACTIVAR
-    </a>
+  <!-- ALARMA 2 -->
+  <div class="alarm-card">
+    <div class="alarm-header">
+      <div class="alarm-title">
+        <span class="alarm-badge badge-2"></span>
+        <span id="title2">Alarma 2</span>
+      </div>
+      <button class="settings-btn" data-alarm="2" title="Ajustes">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </button>
+    </div>
+    <div class="status">
+      <div class="label">Número</div>
+      <div class="number" id="displayNumber2">No configurado</div>
+    </div>
+    <div class="actions">
+      <a href="#" id="btnActivate2" class="action-btn btn-activate disabled">
+        <svg viewBox="0 0 24 24" fill="white"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>
+        ACTIVAR
+      </a>
+      <a href="#" id="btnDeactivate2" class="action-btn btn-deactivate disabled">
+        <svg viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>
+        DESACTIVAR
+      </a>
+    </div>
   </div>
 
   <div class="info">
-    Pulsa un botón y se abrirá la app <b>Mensajes</b> con el SMS ya preparado. Solo tienes que darle a enviar.
+    Cada alarma se configura de forma independiente. Pulsa la ⚙️ de cada tarjeta para ajustar su número y textos.
   </div>
 </div>
 
 <!-- Modal de ajustes -->
 <div class="modal-overlay" id="modal">
   <div class="modal">
-    <h2>⚙️ Ajustes</h2>
+    <h2 id="modalTitle">⚙️ Ajustes</h2>
+    <div class="field">
+      <label for="inputName">Nombre de la alarma</label>
+      <input type="text" id="inputName" placeholder="Ej: Casa, Cochera...">
+    </div>
     <div class="field">
       <label for="inputNumber">Número de teléfono</label>
       <input type="tel" id="inputNumber" placeholder="+34 600 000 000" inputmode="tel">
@@ -245,25 +316,39 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  const STORAGE_KEY = 'alarmConfig';
-  const defaultConfig = {
-    number: '',
-    activateText: 'ACTIVAR',
-    deactivateText: 'DESACTIVAR'
+  const STORAGE_KEY = 'alarmsConfig';
+
+  // Estructura por defecto: dos alarmas independientes
+  const defaultAlarms = {
+    '1': { name: 'Alarma 1', number: '', activateText: 'ACTIVAR', deactivateText: 'DESACTIVAR' },
+    '2': { name: 'Alarma 2', number: '', activateText: 'ACTIVAR', deactivateText: 'DESACTIVAR' }
   };
 
   const $ = id => document.getElementById(id);
-  const displayNumber = $('displayNumber');
   const modal = $('modal');
   const toast = $('toast');
-  const btnActivate = $('btnActivate');
-  const btnDeactivate = $('btnDeactivate');
+
+  let currentAlarmId = null; // qué alarma se está editando en el modal
 
   function loadConfig() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? { ...defaultConfig, ...JSON.parse(saved) } : { ...defaultConfig };
-    } catch { return { ...defaultConfig }; }
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Migración desde versión antigua (un solo objeto plano)
+        if (!parsed['1'] && !parsed['2']) {
+          return {
+            '1': { name: 'Alarma 1', ...parsed },
+            '2': { ...defaultAlarms['2'] }
+          };
+        }
+        return {
+          '1': { ...defaultAlarms['1'], ...parsed['1'] },
+          '2': { ...defaultAlarms['2'], ...parsed['2'] }
+        };
+      }
+      return JSON.parse(JSON.stringify(defaultAlarms));
+    } catch { return JSON.parse(JSON.stringify(defaultAlarms)); }
   }
 
   function saveConfig(cfg) {
@@ -277,75 +362,102 @@
     showToast._t = setTimeout(() => toast.classList.remove('show'), 2500);
   }
 
-  // Limpia el número: deja solo dígitos y el + inicial
   function cleanNumber(num) {
-    return num.replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+    return (num || '').replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
   }
 
-  // Construye el URL para iOS: sms:numero&body=texto
-  // IMPORTANTE: en iOS el separador del body es & (no ?)
   function buildSmsUrl(number, text) {
     const clean = cleanNumber(number);
     const body = encodeURIComponent(text);
     return 'sms:' + clean + '&body=' + body;
   }
 
-  // Actualiza los href de los botones <a>
-  function updateButtons(cfg) {
+  function updateAlarmUI(id, cfg) {
+    const titleEl = $('title' + id);
+    const displayEl = $('displayNumber' + id);
+    const btnAct = $('btnActivate' + id);
+    const btnDeact = $('btnDeactivate' + id);
+
+    titleEl.textContent = cfg.name || ('Alarma ' + id);
+
     if (!cfg.number) {
-      btnActivate.href = '#';
-      btnDeactivate.href = '#';
-      btnActivate.classList.add('disabled');
-      btnDeactivate.classList.add('disabled');
-      return;
+      displayEl.textContent = 'No configurado';
+      displayEl.classList.add('empty');
+      btnAct.href = '#';
+      btnDeact.href = '#';
+      btnAct.classList.add('disabled');
+      btnDeact.classList.add('disabled');
+    } else {
+      displayEl.textContent = cfg.number;
+      displayEl.classList.remove('empty');
+      btnAct.href = buildSmsUrl(cfg.number, cfg.activateText);
+      btnDeact.href = buildSmsUrl(cfg.number, cfg.deactivateText);
+      btnAct.classList.remove('disabled');
+      btnDeact.classList.remove('disabled');
     }
-    btnActivate.href = buildSmsUrl(cfg.number, cfg.activateText);
-    btnDeactivate.href = buildSmsUrl(cfg.number, cfg.deactivateText);
-    btnActivate.classList.remove('disabled');
-    btnDeactivate.classList.remove('disabled');
   }
 
-  function updateDisplay(cfg) {
-    displayNumber.textContent = cfg.number || 'No configurado';
+  function renderAll() {
+    const cfg = loadConfig();
+    updateAlarmUI('1', cfg['1']);
+    updateAlarmUI('2', cfg['2']);
   }
 
   // Previene el salto al "#" si no hay config
   function handleBtnClick(e) {
     const cfg = loadConfig();
-    if (!cfg.number) {
+    const id = e.currentTarget.id.replace('btnActivate', '').replace('btnDeactivate', '');
+    if (!cfg[id] || !cfg[id].number) {
       e.preventDefault();
-      showToast('⚠️ Configura primero el número en Ajustes');
+      showToast('⚠️ Configura primero la Alarma ' + id);
     }
   }
-  btnActivate.addEventListener('click', handleBtnClick);
-  btnDeactivate.addEventListener('click', handleBtnClick);
 
-  // Ajustes
-  $('openSettings').addEventListener('click', () => {
-    const cfg = loadConfig();
-    $('inputNumber').value = cfg.number;
-    $('inputActivate').value = cfg.activateText;
-    $('inputDeactivate').value = cfg.deactivateText;
-    modal.classList.add('active');
+  ['1', '2'].forEach(id => {
+    $('btnActivate' + id).addEventListener('click', handleBtnClick);
+    $('btnDeactivate' + id).addEventListener('click', handleBtnClick);
+  });
+
+  // Abrir ajustes de la alarma correspondiente
+  document.querySelectorAll('.settings-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-alarm');
+      currentAlarmId = id;
+      const cfg = loadConfig();
+      const alarm = cfg[id];
+      $('modalTitle').textContent = '⚙️ Ajustes - ' + (alarm.name || 'Alarma ' + id);
+      $('inputName').value = alarm.name || '';
+      $('inputNumber').value = alarm.number || '';
+      $('inputActivate').value = alarm.activateText || '';
+      $('inputDeactivate').value = alarm.deactivateText || '';
+      modal.classList.add('active');
+    });
   });
 
   $('cancelSettings').addEventListener('click', () => modal.classList.remove('active'));
 
   $('saveSettings').addEventListener('click', () => {
-    const cfg = {
-      number: $('inputNumber').value.trim(),
-      activateText: $('inputActivate').value.trim(),
-      deactivateText: $('inputDeactivate').value.trim()
-    };
-    if (!cfg.number) {
+    const cfg = loadConfig();
+    const id = currentAlarmId;
+    const name = $('inputName').value.trim() || ('Alarma ' + id);
+    const number = $('inputNumber').value.trim();
+    const activateText = $('inputActivate').value.trim();
+    const deactivateText = $('inputDeactivate').value.trim();
+
+    if (!number) {
       showToast('⚠️ Introduce un número de teléfono');
       return;
     }
+    if (!activateText || !deactivateText) {
+      showToast('⚠️ Rellena los textos de activar y desactivar');
+      return;
+    }
+
+    cfg[id] = { name, number, activateText, deactivateText };
     saveConfig(cfg);
-    updateDisplay(cfg);
-    updateButtons(cfg);
+    renderAll();
     modal.classList.remove('active');
-    showToast('✅ Configuración guardada');
+    showToast('✅ ' + name + ' guardada');
   });
 
   modal.addEventListener('click', e => {
@@ -353,10 +465,7 @@
   });
 
   // Inicializar
-  const initialCfg = loadConfig();
-  updateDisplay(initialCfg);
-  updateButtons(initialCfg);
+  renderAll();
 </script>
 </body>
 </html>
-
